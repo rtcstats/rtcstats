@@ -43,7 +43,7 @@ export class GeolookupStream extends Transform {
             const method = decompressMethod(data[0]);
             if (['onicecandidate', 'addIceCandidate'].includes(method) && data[2] && typeof(data[2]) === 'object') {
                 const candidate = SDPUtils.parseCandidate(data[2].candidate);
-                if (candidate && candidate.address) {
+                if (candidate && candidate.address && !candidate.address.endsWith('x')) {
                     const result = {};
                     const geoLookup = await this._lookup(candidate.address);
                     if (geoLookup) {

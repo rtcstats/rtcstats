@@ -1,6 +1,6 @@
 {
   "name": "@rtcstats/rtcstats-node-shared",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rtcstats/rtcstats.git"

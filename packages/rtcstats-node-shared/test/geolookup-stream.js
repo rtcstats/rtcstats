@@ -74,4 +74,15 @@ describe('GeolookupStream', () => {
             JSON.stringify(['addIceCandidate', 'PC_0', null, 2]),
         ].join('\n') + '\n');
     });
+
+    ['8.8.8.x', '2001:db8:1:x:x:x:x:x'].forEach((address) => {
+        it('should not lookup the obfuscated address ' + address, async () => {
+            const stub = sinon.stub().resolves({});
+            const candidate = {
+                candidate: 'candidate:469859642 1 UDP 1686052607 ' + address + ' 53709 typ srflx raddr 0.0.0.0 rport 0',
+            };
+            await lookup('RTCStatsDump\n' + JSON.stringify(['onicecandidate', 'PC_0', candidate, 1]) + '\n', stub);
+            expect(stub.called).to.equal(false);
+        });
+    });
 });
