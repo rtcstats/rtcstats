@@ -40,6 +40,7 @@ describe('extractClientFeatures', () => {
             calledGetDisplayMediaVideo: true,
             getDisplayMediaErrorCount: 0,
             getDisplayMediaSuccessCount: 1,
+            getDisplayMediaSurface: undefined,
             enumerateDevicesCount: 1
         });
     });
@@ -86,6 +87,7 @@ describe('extractClientFeatures', () => {
             calledGetDisplayMediaVideo: false,
             getDisplayMediaErrorCount: 0,
             getDisplayMediaSuccessCount: 0,
+            getDisplayMediaSurface: undefined,
             enumerateDevicesCount: 0
         });
     });
@@ -202,6 +204,42 @@ describe('extractClientFeatures', () => {
             ];
 
             expect(extractClientFeatures(clientTrace).audioDeviceUsbId).to.equal('0000:0000');
+        });
+    });
+
+    describe('getDisplayMediaSurface', () => {
+        const traceWithDisplayLabel = (label) => [
+            { type: 'create', value: { startTime: 1000 }, timestamp: 1000 },
+            {
+                type: 'navigator.mediaDevices.getDisplayMediaOnSuccess',
+                value: [['video', 'video-id', label, 'stream-id']],
+                timestamp: 1100
+            }
+        ];
+
+        it('should derive the surface from Chromium labels', () => {
+            expect(extractClientFeatures(traceWithDisplayLabel('screen:0:0')).getDisplayMediaSurface).to.equal('screen');
+            expect(extractClientFeatures(traceWithDisplayLabel('window:1234:0')).getDisplayMediaSurface).to.equal('window');
+            expect(extractClientFeatures(traceWithDisplayLabel('web-contents-media-stream://1:2')).getDisplayMediaSurface)
+                .to.equal('tab');
+        });
+
+        it('should be undefined for unknown or excluded labels', () => {
+            expect(extractClientFeatures(traceWithDisplayLabel('Screen 1')).getDisplayMediaSurface).to.be.undefined;
+            expect(extractClientFeatures(traceWithDisplayLabel('')).getDisplayMediaSurface).to.be.undefined;
+        });
+
+        it('should use the first recognized video track', () => {
+            const clientTrace = [
+                ...traceWithDisplayLabel('window:1234:0'),
+                {
+                    type: 'navigator.mediaDevices.getDisplayMediaOnSuccess',
+                    value: [['audio', 'audio-id', 'System Audio', 'stream-id'], ['video', 'video-id-2', 'screen:0:0', 'stream-id']],
+                    timestamp: 1200
+                }
+            ];
+
+            expect(extractClientFeatures(clientTrace).getDisplayMediaSurface).to.equal('window');
         });
     });
 
