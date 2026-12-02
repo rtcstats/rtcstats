@@ -119,6 +119,7 @@ Any other fields present on the `create` event's `value` are also spread into th
 | `calledGetDisplayMediaVideo` | boolean | presence | Whether `getDisplayMedia` was called requesting video (`value.video !== false`). |
 | `getDisplayMediaErrorCount` | number | count | Number of failed `getDisplayMedia` calls. |
 | `getDisplayMediaSuccessCount` | number | count | Number of successful `getDisplayMedia` calls. |
+| `getDisplayMediaSurface` | string | first event | `screen`, `window` or `tab` for the first `getDisplayMedia` video track, from the Chromium label. |
 
 #### Tracks (not bound to a peer connection)
 

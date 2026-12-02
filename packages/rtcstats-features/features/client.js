@@ -63,6 +63,26 @@ function getUserMediaFeatures(clientTrace) {
     };
 }
 
+// The surface type of the first video track acquired via getDisplayMedia, based on the Chromium label.
+function displaySurface(clientTrace) {
+    for (const traceEvent of clientTrace) {
+        if (traceEvent.type !== 'navigator.mediaDevices.getDisplayMediaOnSuccess') {
+            continue;
+        }
+        const track = traceEvent.value.find(t => t[0] === 'video');
+        const label = track?.[2] || '';
+        if (label.startsWith('screen:')) {
+            return 'screen';
+        }
+        if (label.startsWith('window:')) {
+            return 'window';
+        }
+        if (label.startsWith('web-contents-media-stream://')) {
+            return 'tab';
+        }
+    }
+}
+
 // Client features related to getDisplayMedia.
 function getDisplayMediaFeatures(clientTrace) {
     return {
@@ -81,6 +101,7 @@ function getDisplayMediaFeatures(clientTrace) {
         getDisplayMediaErrorCount: countEvents(clientTrace, 'navigator.mediaDevices.getDisplayMediaOnFailure'),
         // The number of successful getDisplayMedia calls.
         getDisplayMediaSuccessCount: countEvents(clientTrace, 'navigator.mediaDevices.getDisplayMediaOnSuccess'),
+        getDisplayMediaSurface: displaySurface(clientTrace),
     };
 }
 
