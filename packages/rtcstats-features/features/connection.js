@@ -1,5 +1,5 @@
 /* eslint sort-keys: "error" */
-import SDPUtils from 'sdp';
+import * as SDPUtils from 'sdp';
 
 import {divideStat, pluckStat} from '../statUtils.js';
 import {extractCustomConnectionFeatures} from './custom.js';

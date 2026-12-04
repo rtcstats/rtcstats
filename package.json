@@ -42,7 +42,6 @@
     "config": "^4.1.1",
     "js-yaml": "^4.1.0",
     "jsonwebtoken": "^9.0.2",
-    "postgres": "^3.4.7",
-    "sdp": "^3.2.1"
+    "postgres": "^3.4.7"
   }
 }

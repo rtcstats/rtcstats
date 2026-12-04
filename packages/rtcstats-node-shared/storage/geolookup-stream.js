@@ -3,7 +3,7 @@
 import {Transform} from 'node:stream';
 import {StringDecoder} from 'node:string_decoder';
 
-import SDPUtils from 'sdp';
+import * as SDPUtils from 'sdp';
 import {decompressMethod} from '@rtcstats/rtcstats-shared';
 
 export class GeolookupStream extends Transform {
