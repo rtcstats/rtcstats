@@ -1,4 +1,4 @@
-import SDPUtils from 'sdp';
+import * as SDPUtils from 'sdp';
 
 import {obfuscateAddress} from '../address-obfuscator.js';
 

@@ -20,6 +20,6 @@
   },
   "dependencies": {
     "@rtcstats/rtcstats-shared": "^2.6.5",
-    "sdp": "^3.2.1"
+    "sdp": "^4.0.0"
   }
 }

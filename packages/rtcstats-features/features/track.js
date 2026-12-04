@@ -1,5 +1,5 @@
 /* eslint sort-keys: "error" */
-import SDPUtils from 'sdp';
+import * as SDPUtils from 'sdp';
 
 import {parseTrackWithStreams} from '@rtcstats/rtcstats-shared';
 

@@ -1,7 +1,7 @@
 // Obfuscate ip addresses which should not be stored long-term.
 import {compressStatsProperty} from './compression.js';
 
-import SDPUtils from 'sdp';
+import * as SDPUtils from 'sdp';
 
 // Obfuscate an IP address, keeping address family intact.
 // Based on libWebRTCs IPAddress::ToSensitiveString
