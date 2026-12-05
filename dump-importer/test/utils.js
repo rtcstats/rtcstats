@@ -46,8 +46,9 @@ class TestHTTPServer {
                 response.writeHead(200, {'Content-Type': 'text/javascript'});
                 response.end(content, 'utf-8');
             });
-        } else if (request.url === '/') {
-            fs.readFile('./index.html', (error, content) => {
+        } else if (request.url === '/' || request.url.endsWith('.html')) {
+            const file = request.url === '/' ? 'index.html' : request.url;
+            fs.readFile('./' + file, (error, content) => {
                 response.writeHead(200, {'Content-Type': 'text/html'});
                 response.end(content, 'utf-8');
             });
