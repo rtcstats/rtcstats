@@ -33,4 +33,14 @@ describe('dump-importer', () => {
             }, 1000);
         });
     });
+
+    describe('anonymizer', () => {
+        it('anonymizes a dump with candidates', async () => {
+            await driver.get('http://localhost:' + port + '/anonymize.html');
+            await loadDump(driver, './test/data/rtcstats/candidate.jsonl');
+            const status = await driver.findElement(webdriver.By.id('status'));
+            await driver.wait(webdriver.until.elementTextIs(status,
+                'Done - anonymized file downloaded.'), 1000);
+        });
+    });
 });
