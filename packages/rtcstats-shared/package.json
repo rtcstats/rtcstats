@@ -1,6 +1,6 @@
 {
   "name": "@rtcstats/rtcstats-shared",
-  "version": "2.6.7",
+  "version": "2.6.8",
   "main": "index.js",
   "description": "gather WebRTC API traces and statistics",
   "type": "module",
