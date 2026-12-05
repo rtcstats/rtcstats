@@ -3,6 +3,7 @@ import sinon from 'sinon';
 
 import {WebSocketTrace} from '../../trace-websocket.js';
 import {compressMethod} from '@rtcstats/rtcstats-shared';
+import {obfuscateAddress} from '@rtcstats/rtcstats-shared/address-obfuscator.js';
 
 class MockWebSocket extends EventTarget{
     constructor(...args) {
@@ -192,6 +193,59 @@ describe('WebSocketTrace', () => {
             const trace = new WebSocketTrace({countReloads: true});
             trace.close();
             expect(sessionStorage.getItem(RELOAD_COUNT_KEY)).to.equal(null);
+        });
+    });
+
+    describe('address obfuscation', () => {
+        const candidate = 'candidate:1 1 udp 2122260223 192.168.1.5 54321 typ host';
+        const options = {obfuscateAddressCallback: obfuscateAddress};
+        const sent = () => JSON.parse(wsInstance.send.lastCall.args)[2];
+
+        it('does not obfuscate unless configured', async () => {
+            const trace = new WebSocketTrace();
+            trace.connect(TEST_WSURL);
+            await wsInstance.mockOpen();
+            const iceCandidate = new RTCIceCandidate({candidate, sdpMid: '0'});
+            trace('onicecandidate', null, iceCandidate);
+            expect(sent().candidate).to.equal(candidate);
+        });
+
+        it('obfuscates without modifying the traced object', async () => {
+            const trace = new WebSocketTrace(options);
+            trace.connect(TEST_WSURL);
+            await wsInstance.mockOpen();
+            const iceCandidate = new RTCIceCandidate({candidate, sdpMid: '0'});
+            trace('onicecandidate', null, iceCandidate);
+            expect(sent().candidate).to.contain(' 192.168.1.x ');
+            expect(iceCandidate.candidate).to.equal(candidate);
+        });
+
+        it('does not modify the application\'s description', async () => {
+            const trace = new WebSocketTrace(options);
+            trace.connect(TEST_WSURL);
+            await wsInstance.mockOpen();
+            const sdp = 'v=0\r\n' +
+                'm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n' +
+                'c=IN IP4 192.168.1.5\r\n' +
+                'a=' + candidate + '\r\n';
+            const description = {type: 'offer', sdp};
+            trace('setRemoteDescription', null, description);
+            expect(sent().sdp).to.contain(' 192.168.1.x ');
+            expect(description.sdp).to.equal(sdp);
+        });
+
+        it('obfuscates getStats', async () => {
+            const trace = new WebSocketTrace(options);
+            trace.connect(TEST_WSURL);
+            await wsInstance.mockOpen();
+            trace('getStats', null, {
+                c: {
+                    type: 'local-candidate',
+                    address: '192.168.1.5',
+                    candidateType: 'host',
+                },
+            });
+            expect(sent().c.address).to.equal('192.168.1.x');
         });
     });
 });
