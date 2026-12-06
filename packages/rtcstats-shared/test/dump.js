@@ -779,6 +779,65 @@ describe('webrtc-internals dump', () => {
             }]);
         });
 
+        it('ignores webrtc-internals addTransceiver events without a track', async () => {
+            const blob = new Blob([JSON.stringify({
+                timestamp: 1796567019777,
+                PeerConnections: {'386-1': {rtcConfiguration: '{}', stats: {}, updateLog: [{
+                    type: 'addTransceiver',
+                    value: '{"kind":"audio","track":null,"direction":"sendrecv","streams":[],"encodings":[]}',
+                    timestamp: 1796567024369,
+                }]}},
+            })]);
+            const result = await readDump(blob);
+            const trackInfo = await extractTracks(result.peerConnections['386-1']);
+            expect(trackInfo).to.deep.equal([]);
+        });
+
+        it('extracts tracks from webrtc-internals addTransceiver events', async () => {
+            const blob = new Blob([JSON.stringify({
+                timestamp: 1796567019777,
+                PeerConnections: {'43-1': {rtcConfiguration: '{}', stats: {}, updateLog: [{
+                    type: 'addTransceiver',
+                    value: '{"kind":"video","track":"9049f70c","direction":"sendrecv","streams":[],"encodings":[]}',
+                    timestamp: 1796567024000,
+                }]}},
+            })]);
+            const result = await readDump(blob);
+            const trackInfo = await extractTracks(result.peerConnections['43-1']);
+            expect(trackInfo).to.deep.equal([{
+                direction: 'outbound',
+                id: '9049f70c',
+                kind: 'video',
+                startTime: 1796567024000,
+                streams: [],
+            }]);
+        });
+
+        it('deduplicates webrtc-internals addTransceiver after transceiverAdded', async () => {
+            const blob = new Blob([JSON.stringify({
+                timestamp: 1796567019777,
+                PeerConnections: {'43-1': {rtcConfiguration: '{}', stats: {}, updateLog: [{
+                    type: 'transceiverAdded',
+                    value: '{"reason":"addTransceiver","kind":"video","sender":{"track":"9049f70c","streams":[]}}',
+                    timestamp: 1796567024000,
+                }, {
+                    type: 'addTransceiver',
+                    value: '{"kind":"video","track":"9049f70c","direction":"sendrecv","streams":[],"encodings":[]}',
+                    timestamp: 1796567024100,
+                }]}},
+            })]);
+            const result = await readDump(blob);
+            const trackInfo = await extractTracks(result.peerConnections['43-1']);
+            expect(trackInfo).to.deep.equal([{
+                direction: 'outbound',
+                id: '9049f70c',
+                kind: 'video',
+                label: '9049f70c',
+                startTime: 1796567024000,
+                streams: [],
+            }]);
+        });
+
         it('deduplicates webrtc-internals addTrack after transceiverAdded', async () => {
             const blob = new Blob([JSON.stringify({
                 timestamp: 1795181107618,
