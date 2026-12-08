@@ -310,17 +310,22 @@ export async function extractTracks(peerConnectionTrace) {
                 tracks.push(trackInformation);
             }
         } else if (traceEvent.type === 'addTransceiver') {
-            if (typeof traceEvent.value[0] === 'string') {
+            if (typeof traceEvent.value[0] === 'string' || traceEvent.value.track === null) {
                 // TODO: if we pass a kind here, how do we determine the track id?
                 // libWebRTC seems to generate a random one for the SDP.
             } else {
-                const trackInformation = parseTrackWithStreams(traceEvent.value[0]);
+                const trackInformation = Array.isArray(traceEvent.value)
+                    ? parseTrackWithStreams(traceEvent.value[0])
+                    : {kind: traceEvent.value.kind, id: traceEvent.value.track, streams: traceEvent.value.streams};
                 if (traceEvent.value[1]?.streams) {
                     trackInformation.streams = traceEvent.value[1].streams;
                 }
                 trackInformation.startTime = traceEvent.timestamp;
                 trackInformation.direction = 'outbound';
-                tracks.push(trackInformation);
+                if (tracks.find(info => info.direction === 'outbound' &&
+                        info.id === trackInformation.id) === undefined) {
+                    tracks.push(trackInformation);
+                }
             }
         } else if (traceEvent.type === 'replaceTrack') {
             // This handles tracks that are added with addTransceiver(kind) and replaceTrack.
