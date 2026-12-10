@@ -29,6 +29,14 @@ export function WebSocketTrace(config = {}) {
             args[1] = args[1].__rtcStatsId;
         }
         const method = args[0];
+        if (config.obfuscateAddressCallback) {
+            // The callback modifies in place, copy the application's objects.
+            // Skip copying getStats which is already a copy.
+            if (method !== 'getStats' && args[2] && typeof args[2] === 'object') {
+                args[2] = JSON.parse(JSON.stringify(args[2]));
+            }
+            config.obfuscateAddressCallback(method, args);
+        }
         args[0] = compressMethod(method);
         if (connection) {
             if (connection.readyState === WebSocket.OPEN) {

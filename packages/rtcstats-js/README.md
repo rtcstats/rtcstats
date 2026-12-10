@@ -99,6 +99,31 @@ Note that this reduces visibility into problems with specific camera and microph
 In particular the USB vendor and product id at the end of the label, e.g. `(046d:085e)` in
 "Logitech BRIO (046d:085e)", is no longer available for analysis.
 
+### Obfuscating IP addresses
+
+To obfuscate IP addresses before they are sent, pass a function as
+`obfuscateAddressCallback`. Unless you need something stricter, use
+`obfuscateAddress` which rtcstats-server also uses for `obfuscateIpAddresses`:
+```
+import {wrapRTCStatsWithDefaultOptions} from '@rtcstats/rtcstats-js';
+import {obfuscateAddress} from '@rtcstats/rtcstats-shared/address-obfuscator.js';
+
+const trace = wrapRTCStatsWithDefaultOptions({
+    getStatsInterval: 1000,
+    obfuscateAddressCallback: obfuscateAddress,
+});
+```
+
+See also `obfuscateAddress` from
+[address-obfuscator.js](../rtcstats-shared/address-obfuscator.js).
+
+A custom function must follow the same contract as `obfuscateAddress`:
+* it is called with `(method, args)` for every event,
+* it must change the arguments in place, in particular the event data
+  in `args[2]`,
+* obfuscated addresses end in `x` so that rtcstats-server can recognize
+  them and e.g. avoid doing geolookups.
+
 ### Tracing custom events
 Sometimes you may want to send your own events to RTCStats to have them all in one dump file.
 This can be accomplished with the `trace` function as well. The method signature for this is
