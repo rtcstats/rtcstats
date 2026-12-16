@@ -156,6 +156,7 @@ function connectionFeatures(/* clientTrace*/_, peerConnectionTrace) {
                     dtlsRole: report[transportId].dtlsRole,
                     dtlsVersion: report[transportId].tlsVersion,
                     srtpCipher: report[transportId].srtpCipher,
+                    tlsGroup: report[transportId].tlsGroup,
                 };
             }
         }

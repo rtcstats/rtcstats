@@ -194,7 +194,7 @@ The call is paired with its `OnSuccess` event using the `extra` correlation id s
 
 ### ICE / DTLS / connection state
 
-[`iceConnectionState`](https://w3c.github.io/webrtc-pc/#dom-rtciceconnectionstate), [`connectionState`](https://w3c.github.io/webrtc-pc/#dom-rtcpeerconnectionstate) and the [ICE restart](https://w3c.github.io/webrtc-pc/#dom-rtcofferoptions-icerestart) flag are defined in webrtc-pc. DTLS fields are read from the [`RTCTransportStats`](https://w3c.github.io/webrtc-stats/#transportstats-dict*) dictionary; see [`dtlsRole`](https://w3c.github.io/webrtc-stats/#dom-rtctransportstats-dtlsrole), [`tlsVersion`](https://w3c.github.io/webrtc-stats/#dom-rtctransportstats-tlsversion) and [`srtpCipher`](https://w3c.github.io/webrtc-stats/#dom-rtctransportstats-srtpcipher).
+[`iceConnectionState`](https://w3c.github.io/webrtc-pc/#dom-rtciceconnectionstate), [`connectionState`](https://w3c.github.io/webrtc-pc/#dom-rtcpeerconnectionstate) and the [ICE restart](https://w3c.github.io/webrtc-pc/#dom-rtcofferoptions-icerestart) flag are defined in webrtc-pc. DTLS fields are read from the [`RTCTransportStats`](https://w3c.github.io/webrtc-stats/#transportstats-dict*) dictionary; see [`dtlsRole`](https://w3c.github.io/webrtc-stats/#dom-rtctransportstats-dtlsrole), [`tlsVersion`](https://w3c.github.io/webrtc-stats/#dom-rtctransportstats-tlsversion), [`tlsGroup`](https://w3c.github.io/webrtc-stats/#dom-rtctransportstats-tlsgroup) and [`srtpCipher`](https://w3c.github.io/webrtc-stats/#dom-rtctransportstats-srtpcipher).
 
 | Feature | Type | Source | Description |
 | --- | --- | --- | --- |
@@ -205,6 +205,7 @@ The call is paired with its `OnSuccess` event using the `extra` correlation id s
 | `dtlsRole` | string | first getStats | DTLS role from the first `transport` stats entry that has a `tlsVersion`. Set after O/A. |
 | `dtlsVersion` | string | first getStats | DTLS version (`tlsVersion`) from that same transport entry. Requires the handshake to be complete. |
 | `srtpCipher` | string | first getStats | SRTP cipher (derived from DTLS) from that same transport entry. |
+| `tlsGroup` | number | first getStats | Key exchange group (`tlsGroup`, IANA TLS Supported Groups value) from that same transport entry. |
 | `iceRestart` | boolean | presence | Whether a local ICE restart was attempted (`createOffer({iceRestart: true})`). |
 | `iceRestartFollowedBySetRemoteDescription` | boolean | presence | Whether the ICE restart completed the offer/answer exchange (followed by `setLocalDescription({type:'offer'})` then `setRemoteDescription({type:'answer'})`). |
 | `usingIceLite` | boolean | presence | Whether the remote peer is ICE-lite, typically a server (a remote SDP contains `a=ice-lite`). |

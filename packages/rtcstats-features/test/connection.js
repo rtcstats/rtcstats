@@ -160,6 +160,7 @@ describe('extractConnectionFeatures', () => {
                     dtlsRole: 'client',
                     tlsVersion: 'FEFD',
                     srtpCipher: 'null cipher',
+                    tlsGroup: 4588,
                 },
             }, timestamp: 1000 },
         ];
@@ -167,6 +168,7 @@ describe('extractConnectionFeatures', () => {
         expect(features.dtlsVersion).to.equal('FEFD');
         expect(features.dtlsRole).to.equal('client');
         expect(features.srtpCipher).to.equal('null cipher');
+        expect(features.tlsGroup).to.equal(4588);
     });
 
     describe('clockSkew', () => {
