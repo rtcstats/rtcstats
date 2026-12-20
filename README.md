@@ -10,7 +10,7 @@ The hosted analysis layer at [rtcstats.com](https://rtcstats.com) turns collecte
 Deductions, an Experience Score, and a plain-English AI summary of what went wrong on the call. You self-host
 the collector and choose what to send: there is no vendor lock-in, and there is a free plan. AI agents such as
 Claude Code and Cursor can query analyzed sessions over the
-[MCP server](https://rtcstats.com/integrations/mcp) (Model Context Protocol) on the Enterprise plan.
+[MCP server](https://rtcstats.com/integrations/mcp) (Model Context Protocol) on the Developer plan and up.
 
 ## Why rtcStats is built this way
 
