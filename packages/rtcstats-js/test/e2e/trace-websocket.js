@@ -144,6 +144,49 @@ describe('WebSocketTrace', () => {
         expect(secondArgs[secondArgs.length - 1]).to.be.at.most(delta);
     });
 
+    describe('after close', () => {
+        let errors;
+        const onError = (e) => {
+            errors.push(e.error || e.message);
+            e.preventDefault();
+        };
+        beforeEach(() => {
+            errors = [];
+            window.addEventListener('error', onError);
+        });
+        afterEach(() => {
+            window.removeEventListener('error', onError);
+        });
+
+        it('stops flushing the buffer without throwing', async () => {
+            const trace = new WebSocketTrace();
+            trace('something', null);
+            trace.connect(TEST_WSURL);
+            wsInstance.readyState = WebSocket.OPEN;
+            wsInstance.dispatchEvent(new Event('open'));
+            trace.close();
+            wsInstance.readyState = WebSocket.CLOSING;
+            await new Promise(r => setTimeout(r, 10));
+
+            expect(errors).to.deep.equal([]);
+            expect(wsInstance.send.callCount).to.equal(0);
+        });
+
+        it('logs a connection error with the closed socket\'s state', async () => {
+            const logStub = sinon.stub();
+            const trace = new WebSocketTrace({log: logStub});
+            trace.connect(TEST_WSURL);
+            trace.close();
+            wsInstance.readyState = WebSocket.CLOSED;
+            wsInstance.dispatchEvent(new Event('error'));
+            await new Promise(r => setTimeout(r, 10));
+
+            expect(errors).to.deep.equal([]);
+            expect(logStub.callCount).to.equal(1);
+            expect(logStub.getCall(0).args[2]).to.equal(WebSocket.CLOSED);
+        });
+    });
+
     it('logs authorization errors if configured', async () => {
         const logStub = sinon.stub();
         const trace = new WebSocketTrace({log: logStub});

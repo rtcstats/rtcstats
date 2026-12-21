@@ -77,14 +77,15 @@ export function WebSocketTrace(config = {}) {
             reloadCount,
         });
         connectionStartTime = Date.now();
-        connection = new WebSocket(wsURL, 'rtcstats#' + PROTOCOL_VERSION);
-        connection.addEventListener('error', (e) => {
+        const socket = new WebSocket(wsURL, 'rtcstats#' + PROTOCOL_VERSION);
+        connection = socket;
+        socket.addEventListener('error', (e) => {
             if (config.log) {
-                config.log('rtcstats websocket connection error', e, connection.readyState);
+                config.log('rtcstats websocket connection error', e, socket.readyState);
             }
         });
 
-        connection.addEventListener('close', (e) => {
+        socket.addEventListener('close', (e) => {
             if (e.code === 1008 && config.log) {
                 config.log('rtcstats websocket connection closed with error=1008. ' +
                            'Typically this means authorization is required and failed.');
@@ -92,7 +93,7 @@ export function WebSocketTrace(config = {}) {
             // reconnect?
         });
 
-        connection.addEventListener('open', () => {
+        socket.addEventListener('open', () => {
             // Note: open is called while the socket is still authenticating.
             // This can lead to messages being send and dropped when the token
             // is not valid.
@@ -104,15 +105,15 @@ export function WebSocketTrace(config = {}) {
                     });
                     return;
                 }
-                if (connection.readyState !== WebSocket.OPEN) {
+                if (socket.readyState !== WebSocket.OPEN) {
                     return;
                 }
-                connection.send(JSON.stringify(buffer.shift()));
+                socket.send(JSON.stringify(buffer.shift()));
                 setTimeout(flush, 0);
             }, 0);
         });
 
-        connection.addEventListener('message', (msg) => {
+        socket.addEventListener('message', (msg) => {
             // no messages from the server defined yet.
         });
     };
