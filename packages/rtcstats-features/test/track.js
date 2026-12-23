@@ -74,6 +74,21 @@ describe('extractTrackFeatures', () => {
         expect(features.duration).to.equal(0);
     });
 
+    it('should weigh the common resolution by time', () => {
+        const small = {track1_stats: {type: 'outbound-rtp', frameWidth: 320, frameHeight: 240}};
+        const large = {track1_stats: {type: 'outbound-rtp', frameWidth: 640, frameHeight: 480}};
+        const pcTrace = [
+            { type: 'getStats', timestamp: 1000, value: small },
+            { type: 'getStats', timestamp: 1400, value: small },
+            { type: 'getStats', timestamp: 1800, value: small },
+            { type: 'getStats', timestamp: 2800, value: large },
+            { type: 'getStats', timestamp: 3800, value: large },
+        ];
+        const features = extractTrackFeatures([], pcTrace, trackInfo);
+        expect(features.commonWidth).to.equal(640);
+        expect(features.commonHeight).to.equal(480);
+    });
+
     describe('for outbound tracks', () => {
         const trackInfo = {
             id: 'track1',

@@ -117,16 +117,19 @@ function resolutionFeatures(/* clientTrace*/_, peerConnectionTrace, trackInforma
     if (trackInformation.kind === 'audio') return {};
     const widths = {};
     const heights = {};
+    let previousTimestamp;
     for (const traceEvent of peerConnectionTrace) {
         if (traceEvent.type !== 'getStats' || !traceEvent.value) continue;
+        const elapsed = previousTimestamp === undefined ? 0 : traceEvent.timestamp - previousTimestamp;
+        previousTimestamp = traceEvent.timestamp;
         const report = traceEvent.value;
         if (!report[trackInformation.statsId]) continue;
         const {frameWidth, frameHeight} = report[trackInformation.statsId];
         if (!(frameWidth && frameHeight)) continue;
         if (!widths[frameWidth]) widths[frameWidth] = 0;
-        widths[frameWidth]++;
+        widths[frameWidth] += elapsed;
         if (!heights[frameHeight]) heights[frameHeight] = 0;
-        heights[frameHeight]++;
+        heights[frameHeight] += elapsed;
     }
     if (Object.keys(widths).length === 0 || Object.keys(heights).length === 0) {
         return {};

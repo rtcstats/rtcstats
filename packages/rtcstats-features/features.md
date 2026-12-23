@@ -345,8 +345,8 @@ All fields are aggregated across every `getStats` report containing a `frameWidt
 
 | Feature | Type | Source | Description |
 | --- | --- | --- | --- |
-| `commonWidth` | number | aggregated getStats | Most frequently observed width (mode). |
-| `commonHeight` | number | aggregated getStats | Most frequently observed height (mode). |
+| `commonWidth` | number | aggregated getStats | Width observed for the longest time. |
+| `commonHeight` | number | aggregated getStats | Height observed for the longest time. |
 | `minWidth` | number | aggregated getStats | Smallest observed width. |
 | `minHeight` | number | aggregated getStats | Smallest observed height. |
 | `maxWidth` | number | aggregated getStats | Largest observed width. |
