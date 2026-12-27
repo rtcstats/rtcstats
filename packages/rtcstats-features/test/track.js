@@ -711,4 +711,49 @@ describe('extractTrackFeatures', () => {
             expect(features.isScreenshare).to.be.undefined;
         });
     });
+
+    describe('loss, round trip time and bitrate', () => {
+        const trackInfo = direction => ({direction, id: 'track1', kind: 'video', startTime: 1000, statsId: 'rtp'});
+        const trace = (...reports) => reports.map((value, i) => ({timestamp: 1000 + i * 2000, type: 'getStats', value}));
+
+        it('extracts features for outbound tracks', () => {
+            const features = extractTrackFeatures([], trace(
+                {rtp: {bytesSent: 0}},
+                {rtp: {bytesSent: 1000}},
+                {
+                    remote: {packetsLost: 5, roundTripTimeMeasurements: 4, totalRoundTripTime: 0.5},
+                    rtp: {bytesSent: 5000, packetsSent: 100, remoteId: 'remote'},
+                }
+            ), trackInfo('outbound'));
+            expect(features.averageBitrate).to.equal(16000);
+            expect(features.averageRoundTripTime).to.equal(0.125);
+            expect(features.packetsLost).to.equal(5);
+            expect(features.packetLossPercentage).to.equal(0.05);
+        });
+
+        it('extracts features for inbound tracks', () => {
+            const features = extractTrackFeatures([], trace(
+                {rtp: {bytesReceived: 1000}},
+                {rtp: {bytesReceived: 5000, packetsLost: 25, packetsReceived: 75}}
+            ), trackInfo('inbound'));
+            expect(features.averageBitrate).to.equal(16000);
+            expect(features.averageRoundTripTime).to.be.undefined;
+            expect(features.packetsLost).to.equal(25);
+            expect(features.packetLossPercentage).to.equal(0.25);
+        });
+
+        it('does not report a negative loss percentage', () => {
+            const features = extractTrackFeatures([], trace({rtp: {packetsLost: -2, packetsReceived: 100}}), trackInfo('inbound'));
+            expect(features.packetsLost).to.equal(-2);
+            expect(features.packetLossPercentage).to.equal(0);
+        });
+
+        it('returns undefined without remote stats or a second report', () => {
+            const features = extractTrackFeatures([], trace({rtp: {bytesSent: 1000, packetsSent: 10}}), trackInfo('outbound'));
+            expect(features.averageBitrate).to.be.undefined;
+            expect(features.averageRoundTripTime).to.be.undefined;
+            expect(features.packetsLost).to.be.undefined;
+            expect(features.packetLossPercentage).to.be.undefined;
+        });
+    });
 });

@@ -181,6 +181,22 @@ function audioJitterBufferFeatures(/* clientTrace*/_, peerConnectionTrace, track
     return {hasPeriodicJitterBufferFlushes};
 }
 
+function averageBitrate(peerConnectionTrace, trackInformation) {
+    const samples = peerConnectionTrace
+        .filter(traceEvent => traceEvent.type === 'getStats' && traceEvent.value?.[trackInformation.statsId])
+        .map(traceEvent => ({
+            bytes: pluckStat(traceEvent.value[trackInformation.statsId], ['bytesSent', 'bytesReceived']),
+            timestamp: traceEvent.timestamp,
+        }))
+        .filter(({bytes}) => bytes > 0);
+    const first = samples[0];
+    const last = samples[samples.length - 1];
+    if (!(first && last.timestamp > first.timestamp)) {
+        return undefined;
+    }
+    return (last.bytes - first.bytes) * 8 / ((last.timestamp - first.timestamp) / 1000);
+}
+
 function lastStatsFeatures(/* clientTrace*/_, peerConnectionTrace, trackInformation) {
     const features = {
         duration: 0,
@@ -206,6 +222,16 @@ function lastStatsFeatures(/* clientTrace*/_, peerConnectionTrace, trackInformat
     features['nackCount'] = pluckStat(lastTrackStats, ['nackCount']);
     features['pliCount'] = pluckStat(lastTrackStats, ['pliCount']);
     features['firCount'] = pluckStat(lastTrackStats, ['firCount']);
+    const lastRemoteStats = lastStatsEvent.value[lastTrackStats.remoteId];
+    features['averageRoundTripTime'] = divideStat(lastRemoteStats, 'totalRoundTripTime', 'roundTripTimeMeasurements');
+    const packetsLost = pluckStat(trackInformation.direction === 'outbound' ? lastRemoteStats : lastTrackStats, ['packetsLost']);
+    features['packetsLost'] = packetsLost;
+    const packetsExpected = trackInformation.direction === 'outbound' ?
+        lastTrackStats.packetsSent : lastTrackStats.packetsReceived + packetsLost;
+    if (packetsLost !== undefined && packetsExpected > 0) {
+        // packetsLost can be negative due to duplicates.
+        features['packetLossPercentage'] = Math.max(packetsLost, 0) / packetsExpected;
+    }
 
     if (trackInformation.direction === 'outbound') {
         // Outbound.
@@ -235,13 +261,12 @@ function lastStatsFeatures(/* clientTrace*/_, peerConnectionTrace, trackInformat
 
         // L4S.
         features['packetsSentWithEct1'] = pluckStat(lastTrackStats, ['packetsSentWithEct1']);
-        const lastRemoteInbound = lastStatsEvent.value[lastTrackStats.remoteId];
-        if (lastRemoteInbound) {
-            features['packetsReceivedWithEct1'] = pluckStat(lastRemoteInbound, ['packetsReceivedWithEct1']);
-            features['packetsReceivedWithCe'] = pluckStat(lastRemoteInbound, ['packetsReceivedWithCe']);
-            features['packetsWithBleachedEct1Marking'] = pluckStat(lastRemoteInbound, ['packetsWithBleachedEct1Marking']);
-            features['packetsReportedAsLost'] = pluckStat(lastRemoteInbound, ['packetsReportedAsLost']);
-            features['packetsReportedAsLostButRecovered'] = pluckStat(lastRemoteInbound, ['packetsReportedAsLostButRecovered']);
+        if (lastRemoteStats) {
+            features['packetsReceivedWithEct1'] = pluckStat(lastRemoteStats, ['packetsReceivedWithEct1']);
+            features['packetsReceivedWithCe'] = pluckStat(lastRemoteStats, ['packetsReceivedWithCe']);
+            features['packetsWithBleachedEct1Marking'] = pluckStat(lastRemoteStats, ['packetsWithBleachedEct1Marking']);
+            features['packetsReportedAsLost'] = pluckStat(lastRemoteStats, ['packetsReportedAsLost']);
+            features['packetsReportedAsLostButRecovered'] = pluckStat(lastRemoteStats, ['packetsReportedAsLostButRecovered']);
         }
     } else {
         // Inbound.
@@ -294,6 +319,7 @@ export function extractTrackFeatures(clientTrace, peerConnectionTrace, trackInfo
     // Track stats can be extracted by iterating over peerConnectionTrace and looking at
     // getStats events which are associated with trackInformation.statsId.
     const features = {
+        averageBitrate: averageBitrate(peerConnectionTrace, trackInformation),
         direction: trackInformation.direction,
         hasDecoderFallback: hasDecoderFallback(peerConnectionTrace, trackInformation),
         hasNullVideoDecoder: hasNullVideoDecoder(peerConnectionTrace, trackInformation),

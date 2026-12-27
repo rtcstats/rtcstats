@@ -365,6 +365,10 @@ All fields below are read from the last `getStats` report containing the track's
 | `nackCount` | number | last getStats | Cumulative count of NACK packets. |
 | `pliCount` | number | last getStats | Cumulative count of PLI packets. |
 | `firCount` | number | last getStats | Cumulative count of FIR packets. |
+| `packetsLost` | number | last getStats | Cumulative [`packetsLost`](https://w3c.github.io/webrtc-stats/#dom-rtcreceivedrtpstreamstats-packetslost), from the linked `remote-inbound-rtp` for outbound. |
+| `packetLossPercentage` | number | last getStats ratio | Fraction of packets lost: `packetsLost / packetsSent` (outbound) or `packetsLost / (packetsReceived + packetsLost)` (inbound). |
+| `averageRoundTripTime` | number | last getStats ratio | Average RTCP RTT in seconds (`totalRoundTripTime / roundTripTimeMeasurements`) from the linked remote stats entry. |
+| `averageBitrate` | number | aggregated getStats | Average bitrate from `bytesSent` (outbound) or `bytesReceived` (inbound), between the first `getStats` report with non-zero bytes and the last. |
 
 ### Outbound-only
 
