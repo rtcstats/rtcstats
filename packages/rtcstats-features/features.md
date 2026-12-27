@@ -288,6 +288,8 @@ Averages over the connection's lifetime.
 | `averageStunRoundTripTime` | number | last getStats ratio | Average STUN RTT, summing [`totalRoundTripTime`](https://w3c.github.io/webrtc-stats/#dom-rtcicecandidatepairstats-totalroundtriptime) and [`responsesReceived`](https://w3c.github.io/webrtc-stats/#dom-rtcicecandidatepairstats-responsesreceived) per selected [candidate pair](https://w3c.github.io/webrtc-stats/#candidatepair-dict*) since those counters restart when the selected pair changes. |
 | `averageOutboundBitrate` | number | last getStats ratio | Average outbound bitrate from the [transport's](https://w3c.github.io/webrtc-stats/#transportstats-dict*) [`bytesSent`](https://w3c.github.io/webrtc-stats/#dom-rtctransportstats-bytessent), between the first `getStats` report with non-zero bytes and the last. |
 | `averageInboundBitrate` | number | last getStats ratio | Average inbound bitrate from the transport's [`bytesReceived`](https://w3c.github.io/webrtc-stats/#dom-rtctransportstats-bytesreceived), over the same interval. |
+| `averageAvailableOutgoingBitrate` | number | aggregated getStats | Mean send bandwidth estimate ([`availableOutgoingBitrate`](https://w3c.github.io/webrtc-stats/#dom-rtcicecandidatepairstats-availableoutgoingbitrate)) of the selected candidate pair. |
+| `averageAvailableIncomingBitrate` | number | aggregated getStats | Mean receive bandwidth estimate ([`availableIncomingBitrate`](https://w3c.github.io/webrtc-stats/#dom-rtcicecandidatepairstats-availableincomingbitrate)) of the selected candidate pair. |
 
 ### Geolocation
 

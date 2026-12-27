@@ -433,6 +433,8 @@ function lastStatsFeatures(/* clientTrace*/_, peerConnectionTrace) {
     let firstStatsEvent;
     let firstTransportStats;
     const selectedCandidatePairs = new Map();
+    const availableOutgoingBitrates = [];
+    const availableIncomingBitrates = [];
     for (let i = 0; i < peerConnectionTrace.length; i++) {
         const traceEvent = peerConnectionTrace[i];
         if (traceEvent.type !== 'getStats' || !traceEvent.value) continue;
@@ -444,6 +446,12 @@ function lastStatsFeatures(/* clientTrace*/_, peerConnectionTrace) {
         lastCandidatePairStats = candidatePairStats;
         lastTransportStats = transportStats;
         selectedCandidatePairs.set(transportStats.selectedCandidatePairId, candidatePairStats);
+        if (candidatePairStats.availableOutgoingBitrate !== undefined) {
+            availableOutgoingBitrates.push(candidatePairStats.availableOutgoingBitrate);
+        }
+        if (candidatePairStats.availableIncomingBitrate !== undefined) {
+            availableIncomingBitrates.push(candidatePairStats.availableIncomingBitrate);
+        }
         // Byte counters come from the transport, not the candidate-pair which changes after an ice restart.
         if (!firstStatsEvent &&
             pluckStat(transportStats, ['bytesSent']) > 0 &&
@@ -464,6 +472,12 @@ function lastStatsFeatures(/* clientTrace*/_, peerConnectionTrace) {
     features['ccfbMessagesReceived'] = pluckStat(lastTransportStats, ['ccfbMessagesReceived']);
     features['ccfbMessagesSent'] = pluckStat(lastTransportStats, ['ccfbMessagesSent']);
     features['averageStunRoundTripTime'] = divideStat(roundTripTimeTotals, 'totalRoundTripTime', 'responsesReceived');
+    if (availableOutgoingBitrates.length) {
+        features['averageAvailableOutgoingBitrate'] = availableOutgoingBitrates.reduce((a, b) => a + b, 0) / availableOutgoingBitrates.length;
+    }
+    if (availableIncomingBitrates.length) {
+        features['averageAvailableIncomingBitrate'] = availableIncomingBitrates.reduce((a, b) => a + b, 0) / availableIncomingBitrates.length;
+    }
     if (firstStatsEvent && firstStatsEvent.timestamp < lastStatsEvent.timestamp) {
         const deltaSeconds = (lastStatsEvent.timestamp - firstStatsEvent.timestamp) / 1000;
         features['averageOutboundBitrate'] = ((pluckStat(lastTransportStats, ['bytesSent']) - pluckStat(firstTransportStats, ['bytesSent'])) * 8) / deltaSeconds;

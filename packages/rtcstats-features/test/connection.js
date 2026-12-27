@@ -804,6 +804,28 @@ describe('extractConnectionFeatures', () => {
         expect(features.averageOutboundBitrate).to.be.undefined;
     });
 
+    it('should average the available bitrates of the selected candidate pair', () => {
+        const report = (timestamp, pair) => ({
+            type: 'getStats',
+            value: {
+                1: { type: 'transport', selectedCandidatePairId: '2' },
+                2: { type: 'candidate-pair', ...pair },
+                3: { type: 'candidate-pair', availableOutgoingBitrate: 1 },
+            },
+            timestamp,
+        });
+        const features = extractConnectionFeatures([], [
+            report(1000, {}),
+            report(2000, { availableOutgoingBitrate: 300000 }),
+            report(3000, { availableOutgoingBitrate: 500000 }),
+        ]);
+        expect(features.averageAvailableOutgoingBitrate).to.equal(400000);
+        expect(features.averageAvailableIncomingBitrate).to.be.undefined;
+
+        const withIncoming = extractConnectionFeatures([], [report(1000, { availableIncomingBitrate: 200000 })]);
+        expect(withIncoming.averageAvailableIncomingBitrate).to.equal(200000);
+    });
+
     it('should extract ice restart and whether it was followed by setRemoteDescription', () => {
         const pcTrace = [
             { type: 'createOffer', value: {iceRestart: true}, timestamp: 1000 },
