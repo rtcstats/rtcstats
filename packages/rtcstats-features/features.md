@@ -402,6 +402,8 @@ All fields below are read from the last `getStats` report containing the track's
 | --- | --- | --- | --- |
 | `freezeCount` | number | last getStats | Cumulative number of video freezes. |
 | `totalFreezesDuration` | number | last getStats | Cumulative duration of freezes. |
+| `pauseCount` | number | last getStats | Cumulative number of [video pauses](https://w3c.github.io/webrtc-stats/#dom-rtcinboundrtpstreamstats-pausecount) (video only). |
+| `totalPausesDuration` | number | last getStats | Cumulative duration of pauses in seconds (video only). |
 | `framesDropped` | number | last getStats | Cumulative frames dropped before rendering. |
 | `decoderImplementation` | string | last getStats | Decoder implementation name. |
 | `powerEfficientDecoder` | boolean | last getStats | Whether the decoder is power-efficient. |

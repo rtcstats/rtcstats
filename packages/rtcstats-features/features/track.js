@@ -272,6 +272,8 @@ function lastStatsFeatures(/* clientTrace*/_, peerConnectionTrace, trackInformat
         // Inbound.
         features['freezeCount'] = pluckStat(lastTrackStats, ['freezeCount']);
         features['totalFreezesDuration'] = pluckStat(lastTrackStats, ['totalFreezesDuration']);
+        features['pauseCount'] = pluckStat(lastTrackStats, ['pauseCount']);
+        features['totalPausesDuration'] = pluckStat(lastTrackStats, ['totalPausesDuration']);
         features['framesDropped'] = pluckStat(lastTrackStats, ['framesDropped']);
         // HW acceleration
         features['decoderImplementation'] = pluckStat(lastTrackStats, ['decoderImplementation']);

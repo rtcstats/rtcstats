@@ -756,4 +756,20 @@ describe('extractTrackFeatures', () => {
             expect(features.packetLossPercentage).to.be.undefined;
         });
     });
+
+    describe('pauses', () => {
+        const trace = [{timestamp: 2000, type: 'getStats', value: {rtp: {pauseCount: 2, totalPausesDuration: 12.5}}}];
+
+        it('extracts pauses for inbound tracks', () => {
+            const features = extractTrackFeatures([], trace, {direction: 'inbound', kind: 'video', startTime: 1000, statsId: 'rtp'});
+            expect(features.pauseCount).to.equal(2);
+            expect(features.totalPausesDuration).to.equal(12.5);
+        });
+
+        it('returns undefined for outbound tracks', () => {
+            const features = extractTrackFeatures([], trace, {direction: 'outbound', kind: 'video', startTime: 1000, statsId: 'rtp'});
+            expect(features.pauseCount).to.be.undefined;
+            expect(features.totalPausesDuration).to.be.undefined;
+        });
+    });
 });
