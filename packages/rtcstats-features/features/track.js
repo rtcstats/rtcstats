@@ -300,6 +300,12 @@ function lastStatsFeatures(/* clientTrace*/_, peerConnectionTrace, trackInformat
         features['concealedSamples'] = pluckStat(lastTrackStats, ['concealedSamples']);
         features['totalSamplesReceived'] = pluckStat(lastTrackStats, ['totalSamplesReceived']);
         features['concealmentPercentage'] = divideStat(lastTrackStats, 'concealedSamples', 'totalSamplesReceived');
+        features['concealmentEvents'] = pluckStat(lastTrackStats, ['concealmentEvents']);
+        features['silentConcealedSamples'] = pluckStat(lastTrackStats, ['silentConcealedSamples']);
+        if (lastTrackStats.silentConcealedSamples !== undefined && lastTrackStats.totalSamplesReceived > 0) {
+            features['audibleConcealmentPercentage'] =
+                (lastTrackStats.concealedSamples - lastTrackStats.silentConcealedSamples) / lastTrackStats.totalSamplesReceived;
+        }
 
         // NetEq time-stretching (relative to totalSamplesReceived, like concealmentPercentage).
         features['insertedSamplesForDeceleration'] = pluckStat(lastTrackStats, ['insertedSamplesForDeceleration']);

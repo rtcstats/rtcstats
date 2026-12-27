@@ -772,4 +772,30 @@ describe('extractTrackFeatures', () => {
             expect(features.totalPausesDuration).to.be.undefined;
         });
     });
+
+    describe('audible concealment', () => {
+        const extract = (direction, stats) => extractTrackFeatures([],
+            [{timestamp: 2000, type: 'getStats', value: {rtp: stats}}],
+            {direction, kind: 'audio', startTime: 1000, statsId: 'rtp'});
+        const stats = {concealedSamples: 300, concealmentEvents: 3, silentConcealedSamples: 100, totalSamplesReceived: 1000};
+
+        it('extracts features for inbound tracks', () => {
+            const features = extract('inbound', stats);
+            expect(features.concealmentEvents).to.equal(3);
+            expect(features.silentConcealedSamples).to.equal(100);
+            expect(features.audibleConcealmentPercentage).to.equal(0.2);
+        });
+
+        it('returns undefined without silentConcealedSamples or samples', () => {
+            expect(extract('inbound', {concealedSamples: 300, totalSamplesReceived: 1000}).audibleConcealmentPercentage).to.be.undefined;
+            expect(extract('inbound', {...stats, totalSamplesReceived: 0}).audibleConcealmentPercentage).to.be.undefined;
+        });
+
+        it('returns undefined for outbound tracks', () => {
+            const features = extract('outbound', stats);
+            expect(features.concealmentEvents).to.be.undefined;
+            expect(features.silentConcealedSamples).to.be.undefined;
+            expect(features.audibleConcealmentPercentage).to.be.undefined;
+        });
+    });
 });
