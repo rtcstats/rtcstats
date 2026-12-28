@@ -826,6 +826,44 @@ describe('extractConnectionFeatures', () => {
         expect(withIncoming.averageAvailableIncomingBitrate).to.equal(200000);
     });
 
+    describe('bandwidthEstimateDropCount', () => {
+        const count = (bitrates, pairIds = []) => extractConnectionFeatures([], bitrates.map((availableOutgoingBitrate, i) => {
+            const selectedCandidatePairId = pairIds[i] || 'pair';
+            return {
+                type: 'getStats',
+                value: {
+                    transport: { type: 'transport', selectedCandidatePairId },
+                    [selectedCandidatePairId]: { type: 'candidate-pair', availableOutgoingBitrate },
+                },
+                timestamp: 1000 * i,
+            };
+        })).bandwidthEstimateDropCount;
+
+        it('counts large drops', () => {
+            expect(count([1000, 650])).to.equal(1);
+        });
+
+        it('ignores increases and small decreases', () => {
+            expect(count([1000, 670, 2000, 1400])).to.equal(0);
+        });
+
+        it('counts drops within 10 seconds of the previous one once', () => {
+            expect(count([1000, 500, 1000, 500])).to.equal(1);
+        });
+
+        it('counts drops more than 10 seconds apart separately', () => {
+            expect(count([1000, 500, ...Array(10).fill(1000), 500])).to.equal(2);
+        });
+
+        it('ignores a change of the selected candidate pair', () => {
+            expect(count([1000, 500], ['a', 'b'])).to.equal(0);
+        });
+
+        it('is undefined without a bandwidth estimate', () => {
+            expect(count([undefined, undefined])).to.be.undefined;
+        });
+    });
+
     it('should extract ice restart and whether it was followed by setRemoteDescription', () => {
         const pcTrace = [
             { type: 'createOffer', value: {iceRestart: true}, timestamp: 1000 },

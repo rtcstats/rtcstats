@@ -291,6 +291,7 @@ Averages over the connection's lifetime.
 | `averageInboundBitrate` | number | last getStats ratio | Average inbound bitrate from the transport's [`bytesReceived`](https://w3c.github.io/webrtc-stats/#dom-rtctransportstats-bytesreceived), over the same interval. |
 | `averageAvailableOutgoingBitrate` | number | aggregated getStats | Mean send bandwidth estimate ([`availableOutgoingBitrate`](https://w3c.github.io/webrtc-stats/#dom-rtcicecandidatepairstats-availableoutgoingbitrate)) of the selected candidate pair. |
 | `averageAvailableIncomingBitrate` | number | aggregated getStats | Mean receive bandwidth estimate ([`availableIncomingBitrate`](https://w3c.github.io/webrtc-stats/#dom-rtcicecandidatepairstats-availableincomingbitrate)) of the selected candidate pair. |
+| `bandwidthEstimateDropCount` | number | aggregated getStats | Number of times `availableOutgoingBitrate` dropped below 66% of the previous report, counting drops within 10 seconds of the previous one once. |
 
 ### Geolocation
 
