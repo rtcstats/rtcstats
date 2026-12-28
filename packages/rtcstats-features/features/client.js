@@ -51,6 +51,21 @@ function getUserMediaFeatures(clientTrace) {
             // Whether getUserMedia was called requesting video.
             return traceEvent.type === 'navigator.mediaDevices.getUserMedia' && !!traceEvent.value?.video;
         }) !== undefined,
+        getUserMediaDelay: (() => {
+            // The time it took (in milliseconds) for the first successful getUserMedia call, including any prompt.
+            let first;
+            let second;
+            for (first = 0; first < clientTrace.length; first++) {
+                if (clientTrace[first].type !== 'navigator.mediaDevices.getUserMedia') continue;
+                for (second = first + 1; second < clientTrace.length; second++) {
+                    if (clientTrace[second].extra?.[0] !== clientTrace[first].extra?.[0]) continue;
+                    if (clientTrace[second].type === 'navigator.mediaDevices.getUserMediaOnFailure') break;
+                    if (clientTrace[second].type === 'navigator.mediaDevices.getUserMediaOnSuccess') {
+                        return Math.floor(clientTrace[second].timestamp - clientTrace[first].timestamp);
+                    }
+                }
+            }
+        })(),
         getUserMediaError: clientTrace.find(traceEvent => {
             // The first getUserMedia error event, if any.
             return traceEvent.type === 'navigator.mediaDevices.getUserMediaOnFailure';
