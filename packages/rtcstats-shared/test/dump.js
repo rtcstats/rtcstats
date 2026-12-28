@@ -630,6 +630,9 @@ describe('webrtc-internals dump', () => {
             UserAgentData: {brands: [{brand: 'Chromium', version: '149'}], mobile: false, platform: 'Linux'},
             getUserMedia: [{
                 request_type: 'getUserMedia',
+                rid: 23,
+                pid: 712375,
+                request_id: 0,
                 audio: '',
                 video: '',
                 timestamp: 1778229253217.358,
@@ -652,7 +655,7 @@ describe('webrtc-internals dump', () => {
         it('builds the client trace from top-level fields and getUserMedia, sorted by timestamp', () => {
             const {peerConnections} = internalsToRtcstats(sample);
             expect(peerConnections['null']).to.deep.equal([
-                {type: 'navigator.mediaDevices.getUserMedia', value: {audio: true, video: true}, timestamp: 1778229253217.358, extra: []},
+                {type: 'navigator.mediaDevices.getUserMedia', value: {audio: true, video: true}, timestamp: 1778229253217.358, extra: ['getUserMedia-23-712375-0']},
                 {type: 'create', value: {
                     cpuPerformance: 4,
                     deviceMemory: 32,
@@ -681,6 +684,9 @@ describe('webrtc-internals dump', () => {
         it('ignores track_info of tracks that were not requested', () => {
             const {peerConnections} = internalsToRtcstats({...sample, getUserMedia: [{
                 request_type: 'getUserMedia',
+                rid: 23,
+                pid: 712375,
+                request_id: 0,
                 audio_track_info: '{"id":"8effbd5a","label":"Standard - Line"}',
                 video_track_info: 'null',
                 stream_id: '553922f8',
@@ -690,8 +696,24 @@ describe('webrtc-internals dump', () => {
                 type: 'navigator.mediaDevices.getUserMediaOnSuccess',
                 value: [['audio', '8effbd5a', 'Standard - Line', '553922f8']],
                 timestamp: 1778229253217.358,
-                extra: [],
+                extra: ['getUserMedia-23-712375-0'],
             });
+        });
+
+        it('keeps the request id of getUserMedia calls and results', () => {
+            const request = {request_type: 'getUserMedia', rid: 23, pid: 712375};
+            const {peerConnections} = internalsToRtcstats({...sample, getUserMedia: [
+                {...request, request_id: 0, audio: '', timestamp: 1000},
+                {...request, request_id: 1, video: '', timestamp: 1001},
+                {...request, request_id: 1, error: 'NotAllowedError', timestamp: 1002},
+                {...request, request_id: 0, audio_track_info: '{"id":"8effbd5a","label":"mic"}', timestamp: 1003},
+            ]});
+            expect(peerConnections['null'].slice(0, 4).map(e => e.extra)).to.deep.equal([
+                ['getUserMedia-23-712375-0'],
+                ['getUserMedia-23-712375-1'],
+                ['getUserMedia-23-712375-1'],
+                ['getUserMedia-23-712375-0'],
+            ]);
         });
 
         it('reconstructs per-tick getStats events from the stats timeseries', () => {

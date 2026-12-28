@@ -203,8 +203,10 @@ export function internalsToRtcstats(data) {
 
     for (const gum of (data.getUserMedia || [])) {
         const baseType = 'navigator.mediaDevices.' + gum.request_type;
+        // Same id as in the rtcstats format of webrtc-internals.
+        const extra = [[gum.request_type, gum.rid, gum.pid, gum.request_id].join('-')];
         if (gum.error !== undefined) {
-            clientTrace.push({type: baseType + 'OnFailure', value: gum.error, timestamp: gum.timestamp, extra: []});
+            clientTrace.push({type: baseType + 'OnFailure', value: gum.error, timestamp: gum.timestamp, extra});
         } else if (gum.audio_track_info !== undefined || gum.video_track_info !== undefined) {
             const tracks = [];
             if (gum.audio_track_info) {
@@ -215,12 +217,12 @@ export function internalsToRtcstats(data) {
                 const t = JSON.parse(gum.video_track_info);
                 if (t) tracks.push(['video', t.id, t.label, gum.stream_id]);
             }
-            clientTrace.push({type: baseType + 'OnSuccess', value: tracks, timestamp: gum.timestamp, extra: []});
+            clientTrace.push({type: baseType + 'OnSuccess', value: tracks, timestamp: gum.timestamp, extra});
         } else if (gum.audio !== undefined || gum.video !== undefined) {
             const value = {};
             if (gum.audio !== undefined) value.audio = gum.audio === '' ? true : gum.audio;
             if (gum.video !== undefined) value.video = gum.video === '' ? true : gum.video;
-            clientTrace.push({type: baseType, value, timestamp: gum.timestamp, extra: []});
+            clientTrace.push({type: baseType, value, timestamp: gum.timestamp, extra});
         }
     }
     clientTrace.sort((a, b) => a.timestamp - b.timestamp);
