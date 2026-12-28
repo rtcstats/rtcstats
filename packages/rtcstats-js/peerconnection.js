@@ -157,7 +157,7 @@ export function wrapRTCPeerConnection(trace, window, {getStatsInterval, excludeD
                         if (!el.srcObject) return;
                         if (el.srcObject.getTracks().indexOf(e.track) === -1) return;
                         el.addEventListener('resize', () => {
-                            if (el.srcObject.getTracks().indexOf(e.track) === -1) return;
+                            if (!el.srcObject || el.srcObject.getTracks().indexOf(e.track) === -1) return;
                             trace('HTMLMediaElement.resize', pcId, {
                                 width: el.scrollWidth, // displayed size.
                                 height: el.scrollHeight,

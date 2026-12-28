@@ -80,7 +80,7 @@ export function WebSocketTrace(config = {}) {
         connection = new WebSocket(wsURL, 'rtcstats#' + PROTOCOL_VERSION);
         connection.addEventListener('error', (e) => {
             if (config.log) {
-                config.log('rtcstats websocket connection error', e, connection.readyState);
+                config.log('rtcstats websocket connection error', e, connection?.readyState);
             }
         });
 
@@ -104,7 +104,7 @@ export function WebSocketTrace(config = {}) {
                     });
                     return;
                 }
-                if (connection.readyState !== WebSocket.OPEN) {
+                if (connection?.readyState !== WebSocket.OPEN) {
                     return;
                 }
                 connection.send(JSON.stringify(buffer.shift()));
