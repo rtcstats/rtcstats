@@ -433,6 +433,8 @@ function lastStatsFeatures(/* clientTrace*/_, peerConnectionTrace) {
     let firstStatsEvent;
     let firstTransportStats;
     const selectedCandidatePairs = new Map();
+    const availableOutgoingBitrates = [];
+    const availableIncomingBitrates = [];
     for (let i = 0; i < peerConnectionTrace.length; i++) {
         const traceEvent = peerConnectionTrace[i];
         if (traceEvent.type !== 'getStats' || !traceEvent.value) continue;
@@ -444,6 +446,12 @@ function lastStatsFeatures(/* clientTrace*/_, peerConnectionTrace) {
         lastCandidatePairStats = candidatePairStats;
         lastTransportStats = transportStats;
         selectedCandidatePairs.set(transportStats.selectedCandidatePairId, candidatePairStats);
+        if (candidatePairStats.availableOutgoingBitrate !== undefined) {
+            availableOutgoingBitrates.push(candidatePairStats.availableOutgoingBitrate);
+        }
+        if (candidatePairStats.availableIncomingBitrate !== undefined) {
+            availableIncomingBitrates.push(candidatePairStats.availableIncomingBitrate);
+        }
         // Byte counters come from the transport, not the candidate-pair which changes after an ice restart.
         if (!firstStatsEvent &&
             pluckStat(transportStats, ['bytesSent']) > 0 &&
@@ -464,12 +472,45 @@ function lastStatsFeatures(/* clientTrace*/_, peerConnectionTrace) {
     features['ccfbMessagesReceived'] = pluckStat(lastTransportStats, ['ccfbMessagesReceived']);
     features['ccfbMessagesSent'] = pluckStat(lastTransportStats, ['ccfbMessagesSent']);
     features['averageStunRoundTripTime'] = divideStat(roundTripTimeTotals, 'totalRoundTripTime', 'responsesReceived');
+    if (availableOutgoingBitrates.length) {
+        features['averageAvailableOutgoingBitrate'] = availableOutgoingBitrates.reduce((a, b) => a + b, 0) / availableOutgoingBitrates.length;
+    }
+    if (availableIncomingBitrates.length) {
+        features['averageAvailableIncomingBitrate'] = availableIncomingBitrates.reduce((a, b) => a + b, 0) / availableIncomingBitrates.length;
+    }
     if (firstStatsEvent && firstStatsEvent.timestamp < lastStatsEvent.timestamp) {
         const deltaSeconds = (lastStatsEvent.timestamp - firstStatsEvent.timestamp) / 1000;
         features['averageOutboundBitrate'] = ((pluckStat(lastTransportStats, ['bytesSent']) - pluckStat(firstTransportStats, ['bytesSent'])) * 8) / deltaSeconds;
         features['averageInboundBitrate'] = ((pluckStat(lastTransportStats, ['bytesReceived']) - pluckStat(firstTransportStats, ['bytesReceived'])) * 8) / deltaSeconds;
     }
     return features;
+}
+
+function bandwidthEstimateDropCount(/* clientTrace*/_, peerConnectionTrace) {
+    // A drop is an estimate below 66% of the previous one, like kBitrateDropThreshold in
+    // libwebrtc's probe_controller.cc. Drops less than 10 seconds apart are counted once.
+    const bitrateDropThreshold = 0.66;
+    let count;
+    let selectedCandidatePairId;
+    let previousBitrate;
+    let lastDropTimestamp;
+    for (const traceEvent of peerConnectionTrace) {
+        if (traceEvent.type !== 'getStats' || !traceEvent.value) continue;
+        const transportStats = getSelectedTransportStats(traceEvent.value);
+        if (!transportStats) continue;
+        const bitrate = pluckStat(traceEvent.value[transportStats.selectedCandidatePairId], ['availableOutgoingBitrate']);
+        if (bitrate === undefined) continue;
+        if (count === undefined) count = 0;
+        if (transportStats.selectedCandidatePairId === selectedCandidatePairId && bitrate < bitrateDropThreshold * previousBitrate) {
+            if (lastDropTimestamp === undefined || traceEvent.timestamp - lastDropTimestamp >= 10000) {
+                count++;
+            }
+            lastDropTimestamp = traceEvent.timestamp;
+        }
+        selectedCandidatePairId = transportStats.selectedCandidatePairId;
+        previousBitrate = bitrate;
+    }
+    return count;
 }
 
 // Maximum number of concurrently receiving inbound streams of each kind.
@@ -623,6 +664,7 @@ export function extractConnectionFeatures(clientTrace, peerConnectionTrace) {
     // A trace will always have at least one event.
     return {
         ... apiFailures(undefined, peerConnectionTrace),
+        bandwidthEstimateDropCount: bandwidthEstimateDropCount(undefined, peerConnectionTrace),
         ... connectionFeatures(undefined, peerConnectionTrace),
         // Whether the peer connection was closed using `pc.close()`.
         closed: peerConnectionTrace[peerConnectionTrace.length - 1].type === 'close',

@@ -726,4 +726,91 @@ describe('extractTrackFeatures', () => {
             expect(features.isScreenshare).to.be.undefined;
         });
     });
+
+    describe('loss, round trip time and bitrate', () => {
+        const trackInfo = direction => ({direction, id: 'track1', kind: 'video', startTime: 1000, statsId: 'rtp'});
+        const trace = (...reports) => reports.map((value, i) => ({timestamp: 1000 + i * 2000, type: 'getStats', value}));
+
+        it('extracts features for outbound tracks', () => {
+            const features = extractTrackFeatures([], trace(
+                {rtp: {bytesSent: 0}},
+                {rtp: {bytesSent: 1000}},
+                {
+                    remote: {packetsLost: 5, roundTripTimeMeasurements: 4, totalRoundTripTime: 0.5},
+                    rtp: {bytesSent: 5000, packetsSent: 100, remoteId: 'remote'},
+                }
+            ), trackInfo('outbound'));
+            expect(features.averageBitrate).to.equal(16000);
+            expect(features.averageRoundTripTime).to.equal(0.125);
+            expect(features.packetsLost).to.equal(5);
+            expect(features.packetLossPercentage).to.equal(0.05);
+        });
+
+        it('extracts features for inbound tracks', () => {
+            const features = extractTrackFeatures([], trace(
+                {rtp: {bytesReceived: 1000}},
+                {rtp: {bytesReceived: 5000, packetsLost: 25, packetsReceived: 75}}
+            ), trackInfo('inbound'));
+            expect(features.averageBitrate).to.equal(16000);
+            expect(features.averageRoundTripTime).to.be.undefined;
+            expect(features.packetsLost).to.equal(25);
+            expect(features.packetLossPercentage).to.equal(0.25);
+        });
+
+        it('does not report a negative loss percentage', () => {
+            const features = extractTrackFeatures([], trace({rtp: {packetsLost: -2, packetsReceived: 100}}), trackInfo('inbound'));
+            expect(features.packetsLost).to.equal(-2);
+            expect(features.packetLossPercentage).to.equal(0);
+        });
+
+        it('returns undefined without remote stats or a second report', () => {
+            const features = extractTrackFeatures([], trace({rtp: {bytesSent: 1000, packetsSent: 10}}), trackInfo('outbound'));
+            expect(features.averageBitrate).to.be.undefined;
+            expect(features.averageRoundTripTime).to.be.undefined;
+            expect(features.packetsLost).to.be.undefined;
+            expect(features.packetLossPercentage).to.be.undefined;
+        });
+    });
+
+    describe('pauses', () => {
+        const trace = [{timestamp: 2000, type: 'getStats', value: {rtp: {pauseCount: 2, totalPausesDuration: 12.5}}}];
+
+        it('extracts pauses for inbound tracks', () => {
+            const features = extractTrackFeatures([], trace, {direction: 'inbound', kind: 'video', startTime: 1000, statsId: 'rtp'});
+            expect(features.pauseCount).to.equal(2);
+            expect(features.totalPausesDuration).to.equal(12.5);
+        });
+
+        it('returns undefined for outbound tracks', () => {
+            const features = extractTrackFeatures([], trace, {direction: 'outbound', kind: 'video', startTime: 1000, statsId: 'rtp'});
+            expect(features.pauseCount).to.be.undefined;
+            expect(features.totalPausesDuration).to.be.undefined;
+        });
+    });
+
+    describe('audible concealment', () => {
+        const extract = (direction, stats) => extractTrackFeatures([],
+            [{timestamp: 2000, type: 'getStats', value: {rtp: stats}}],
+            {direction, kind: 'audio', startTime: 1000, statsId: 'rtp'});
+        const stats = {concealedSamples: 300, concealmentEvents: 3, silentConcealedSamples: 100, totalSamplesReceived: 1000};
+
+        it('extracts features for inbound tracks', () => {
+            const features = extract('inbound', stats);
+            expect(features.concealmentEvents).to.equal(3);
+            expect(features.silentConcealedSamples).to.equal(100);
+            expect(features.audibleConcealmentPercentage).to.equal(0.2);
+        });
+
+        it('returns undefined without silentConcealedSamples or samples', () => {
+            expect(extract('inbound', {concealedSamples: 300, totalSamplesReceived: 1000}).audibleConcealmentPercentage).to.be.undefined;
+            expect(extract('inbound', {...stats, totalSamplesReceived: 0}).audibleConcealmentPercentage).to.be.undefined;
+        });
+
+        it('returns undefined for outbound tracks', () => {
+            const features = extract('outbound', stats);
+            expect(features.concealmentEvents).to.be.undefined;
+            expect(features.silentConcealedSamples).to.be.undefined;
+            expect(features.audibleConcealmentPercentage).to.be.undefined;
+        });
+    });
 });

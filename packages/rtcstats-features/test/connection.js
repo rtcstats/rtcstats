@@ -804,6 +804,66 @@ describe('extractConnectionFeatures', () => {
         expect(features.averageOutboundBitrate).to.be.undefined;
     });
 
+    it('should average the available bitrates of the selected candidate pair', () => {
+        const report = (timestamp, pair) => ({
+            type: 'getStats',
+            value: {
+                1: { type: 'transport', selectedCandidatePairId: '2' },
+                2: { type: 'candidate-pair', ...pair },
+                3: { type: 'candidate-pair', availableOutgoingBitrate: 1 },
+            },
+            timestamp,
+        });
+        const features = extractConnectionFeatures([], [
+            report(1000, {}),
+            report(2000, { availableOutgoingBitrate: 300000 }),
+            report(3000, { availableOutgoingBitrate: 500000 }),
+        ]);
+        expect(features.averageAvailableOutgoingBitrate).to.equal(400000);
+        expect(features.averageAvailableIncomingBitrate).to.be.undefined;
+
+        const withIncoming = extractConnectionFeatures([], [report(1000, { availableIncomingBitrate: 200000 })]);
+        expect(withIncoming.averageAvailableIncomingBitrate).to.equal(200000);
+    });
+
+    describe('bandwidthEstimateDropCount', () => {
+        const count = (bitrates, pairIds = []) => extractConnectionFeatures([], bitrates.map((availableOutgoingBitrate, i) => {
+            const selectedCandidatePairId = pairIds[i] || 'pair';
+            return {
+                type: 'getStats',
+                value: {
+                    transport: { type: 'transport', selectedCandidatePairId },
+                    [selectedCandidatePairId]: { type: 'candidate-pair', availableOutgoingBitrate },
+                },
+                timestamp: 1000 * i,
+            };
+        })).bandwidthEstimateDropCount;
+
+        it('counts large drops', () => {
+            expect(count([1000, 650])).to.equal(1);
+        });
+
+        it('ignores increases and small decreases', () => {
+            expect(count([1000, 670, 2000, 1400])).to.equal(0);
+        });
+
+        it('counts drops within 10 seconds of the previous one once', () => {
+            expect(count([1000, 500, 1000, 500])).to.equal(1);
+        });
+
+        it('counts drops more than 10 seconds apart separately', () => {
+            expect(count([1000, 500, ...Array(10).fill(1000), 500])).to.equal(2);
+        });
+
+        it('ignores a change of the selected candidate pair', () => {
+            expect(count([1000, 500], ['a', 'b'])).to.equal(0);
+        });
+
+        it('is undefined without a bandwidth estimate', () => {
+            expect(count([undefined, undefined])).to.be.undefined;
+        });
+    });
+
     it('should extract ice restart and whether it was followed by setRemoteDescription', () => {
         const pcTrace = [
             { type: 'createOffer', value: {iceRestart: true}, timestamp: 1000 },

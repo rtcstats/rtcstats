@@ -32,6 +32,7 @@ describe('extractClientFeatures', () => {
             calledGetUserMediaAudio: true,
             calledGetUserMediaCombined: false,
             calledGetUserMediaVideo: false,
+            getUserMediaDelay: 1,
             getUserMediaError: 'NotAllowedError',
             getUserMediaErrorCount: 1,
             getUserMediaSuccessCount: 1,
@@ -79,6 +80,7 @@ describe('extractClientFeatures', () => {
             calledGetUserMediaAudio: false,
             calledGetUserMediaCombined: false,
             calledGetUserMediaVideo: false,
+            getUserMediaDelay: undefined,
             getUserMediaError: undefined,
             getUserMediaErrorCount: 0,
             getUserMediaSuccessCount: 0,
@@ -240,6 +242,39 @@ describe('extractClientFeatures', () => {
             ];
 
             expect(extractClientFeatures(clientTrace).getDisplayMediaSurface).to.equal('window');
+        });
+    });
+
+    describe('getUserMediaDelay', () => {
+        const event = (suffix, timestamp, id) => ({
+            type: 'navigator.mediaDevices.getUserMedia' + suffix,
+            value: suffix === 'OnSuccess' ? [] : {audio: true},
+            timestamp,
+            extra: [id],
+        });
+        const extract = (...events) => extractClientFeatures([{ type: 'create', value: {}, timestamp: 1000 }, ...events]);
+
+        it('should match the result to the first call', () => {
+            const features = extract(event('', 1100, 'gum-0'), event('', 1200, 'gum-1'),
+                event('OnSuccess', 1300, 'gum-1'), event('OnSuccess', 4100, 'gum-0'));
+            expect(features.getUserMediaDelay).to.equal(3000);
+        });
+
+        it('should skip failed calls', () => {
+            const features = extract(event('', 1100, 'gum-0'), event('OnFailure', 2100, 'gum-0'),
+                event('', 3000, 'gum-1'), event('OnSuccess', 3250, 'gum-1'));
+            expect(features.getUserMediaDelay).to.equal(250);
+        });
+
+        it('should skip a success without a call', () => {
+            const features = extract(event('OnSuccess', 1100, 'gum-0'),
+                event('', 3000, 'gum-1'), event('OnSuccess', 3250, 'gum-1'));
+            expect(features.getUserMediaDelay).to.equal(250);
+        });
+
+        it('should be undefined when no call succeeds', () => {
+            const features = extract(event('', 1100, 'gum-0'), event('OnFailure', 2100, 'gum-0'));
+            expect(features.getUserMediaDelay).to.be.undefined;
         });
     });
 
