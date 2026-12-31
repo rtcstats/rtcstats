@@ -401,14 +401,44 @@ export function processGetUserMedia(data, parentElement) {
     });
 }
 
+// Keep in sync with generateStatsLabel in
+// https://source.chromium.org/chromium/chromium/src/+/main:content/browser/webrtc/resources/stats_helper.js
+function statsForLabels(statsType) {
+    if (['outbound-rtp', 'remote-outbound-rtp', 'inbound-rtp', 'remote-inbound-rtp'].includes(statsType)) {
+        return [
+            'kind', 'mid', 'rid', 'encodingIndex', 'ssrc', 'rtxSsrc', 'fecSsrc',
+            'frameHeight', 'contentType', 'active', 'scalabilityMode',
+            'encoderImplementation', 'decoderImplementation', 'powerEfficientEncoder',
+            'powerEfficientDecoder', '[codec]',
+        ];
+    } else if (['local-candidate', 'remote-candidate'].includes(statsType)) {
+        return ['candidateType', 'tcpType', 'relayProtocol'];
+    } else if (statsType === 'codec') {
+        return ['mimeType', 'payloadType'];
+    } else if (['media-playout', 'media-source'].includes(statsType)) {
+        return ['kind'];
+    } else if (statsType === 'candidate-pair') {
+        return ['state'];
+    } else if (statsType === 'transport') {
+        return ['iceState', 'dtlsState', 'tlsVersion', 'tlsGroup', 'srtpCipher'];
+    } else if (statsType === 'data-channel') {
+        return ['label', 'state'];
+    }
+    return [];
+}
+
 function createGraphOptions(statsId, statsType, stats, referenceTime) {
     const series = [];
     series.statsType = statsType;
     const plotBands = [];
-    const labels = {
-        type: statsType,
-        id: statsId,
-    };
+    const labels = {type: statsType};
+    statsForLabels(statsType).forEach(name => {
+        const [, data] = stats.find(report => report[0] === name) || [];
+        if (Array.isArray(data)) {
+            labels[name] = data[data.length - 1][1];
+        }
+    });
+    labels.id = statsId;
     stats.sort().forEach(report => {
         const [name, data] = report;
         if (!Array.isArray(data)) return;
@@ -488,16 +518,6 @@ function createGraphOptions(statsId, statsType, stats, referenceTime) {
             return;
         }
 
-        const statsForLabels = [
-            'kind', 'mid', 'rid', 'encodingIndex',
-            'ssrc', 'rtxSsrc', 'fecSsrc',
-            'encoderImplementation', 'decoderImplementation', 'scalabilityMode',
-            'scalabilityMode', '[codec]',
-            'label', // for datachannels
-        ];
-        if (statsForLabels.includes(name)) {
-            labels[name] = data[0][1];
-        }
         series.id = statsId;
 
         if (typeof(data[0][1]) !== 'number') return;
@@ -625,22 +645,10 @@ export function createGraphAndContainer(statsId, report, referenceTime) {
     if (graphOptions.series.statsType) {
         container.attributes['data-statsType'] = graphOptions.series.statsType;
     }
-    // TODO: keep in sync with
-    // https://source.chromium.org/chromium/chromium/src/+/main:content/browser/webrtc/resources/stats_helper.js
-    const title = [
-        'type', 'kind',
-        'ssrc', 'rtxSsrc', 'fecSsrc',
-        'mid', 'rid', 'encodingIndex',
-        'label',
-        '[codec]',
-        'encoderImplementation', 'decoderImplementation',
-        'trackIdentifier',
-        'id',
-        'visibleSeries', // importer extension.
-    ].filter(key => graphOptions.labels[key] !== undefined)
-        .map(key => {
-            return ({statsType: 'type', trackIdentifier: 'track'}[key] || key) + '=' + JSON.stringify(graphOptions.labels[key]);
-        }).join(', ');
+    const title = Object.keys(graphOptions.labels)
+        .filter(key => graphOptions.labels[key] !== undefined)
+        .map(key => key + '=' + JSON.stringify(graphOptions.labels[key]))
+        .join(', ');
 
     const titleElement = document.createElement('summary');
     titleElement.innerText = title;
