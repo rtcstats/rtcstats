@@ -64,7 +64,7 @@ export class RTCStatsServer {
     async handleHttpRequest(request, response) {
         if (request.method === 'POST') {
             // Base is irrelevant; only the path is read.
-            const requestUrl = new URL(request.url, 'http://localhost');
+            const requestUrl = new URL('http://localhost' + request.url);
             if (requestUrl.pathname !== this.config.server.httpUploadPath) {
                 response.writeHead(404);
                 response.end();
@@ -136,7 +136,7 @@ export class RTCStatsServer {
             return true;
         }
         // Base is irrelevant; only the query string is read.
-        const requestUrl = new URL(request.url, 'http://localhost');
+        const requestUrl = new URL('http://localhost' + request.url);
         const token = requestUrl.searchParams.get('rtcstats-token');
         if (!token) {
             console.warn('Authentication is configured but rtcstats-token is missing');
